@@ -1,15 +1,14 @@
-
 import Link from "next/link";
 
 export default function Sidebar() {
   return (
-    <aside className="min-h-screen w-64 bg-slate-900 p-6 text-white">
+    <aside className="sticky top-0 h-dvh w-64 shrink-0 self-start overflow-y-auto bg-slate-900 p-6 text-white">
       <h1 className="mb-2 text-2xl font-bold text-blue-400">
         MediFlow
       </h1>
 
       <p className="mb-10 text-sm text-slate-400">
-        Hospital Yönetim Sistemi
+        Hastane Yönetim Sistemi
       </p>
 
       <nav className="flex flex-col gap-3">

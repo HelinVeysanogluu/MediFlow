@@ -1,0 +1,308 @@
+import { router } from 'expo-router';
+import { type ComponentRef, useRef, useState } from 'react';
+import {
+  Alert,
+  Keyboard,
+  KeyboardAvoidingView,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import AuthButton from '../components/AuthButton';
+import MediFlowBrand from '../components/MediFlowBrand';
+import { supabase } from '../lib/supabase';
+
+export default function LoginScreen() {
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [passwordVisible, setPasswordVisible] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const submitting = useRef(false);
+  const passwordInput = useRef<ComponentRef<typeof TextInput>>(null);
+
+  async function handleLogin() {
+    if (submitting.current) return;
+
+    if (!email.trim() || !password) {
+      setError('Lütfen e-posta adresini ve şifreni gir.');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+      setError('Lütfen geçerli bir e-posta adresi gir.');
+      return;
+    }
+
+    setError(null);
+    Keyboard.dismiss();
+    submitting.current = true;
+    setLoading(true);
+
+    try {
+      const { data, error: signInError } = await supabase.auth.signInWithPassword({
+        email: email.trim(),
+        password,
+      });
+
+      if (signInError) {
+        switch (signInError.code) {
+          case 'invalid_credentials':
+            setError('E-posta adresi veya şifre hatalı.');
+            break;
+          case 'email_not_confirmed':
+            setError('E-posta adresin henüz doğrulanmamış. Gelen e-postadaki doğrulama bağlantısını aç.');
+            break;
+          case 'over_request_rate_limit':
+            setError('Çok fazla giriş denemesi yapıldı. Bir süre bekleyip tekrar dene.');
+            break;
+          default:
+            setError('Giriş yapılamadı. Bağlantını kontrol edip tekrar dene.');
+        }
+        return;
+      }
+      if (!data.session) {
+        setError('Oturum açılamadı. Lütfen tekrar dene.');
+        return;
+      }
+
+      setPassword('');
+    } catch {
+      setError('Sunucuya ulaşılamadı. İnternet bağlantını kontrol edip tekrar dene.');
+    } finally {
+      submitting.current = false;
+      setLoading(false);
+    }
+  }
+
+  return (
+    <SafeAreaView style={styles.screen}>
+      <KeyboardAvoidingView
+        style={styles.keyboardContainer}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        <ScrollView
+          contentContainerStyle={styles.content}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+          showsVerticalScrollIndicator={false}
+        >
+          <View style={styles.body}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Karşılama ekranına dön"
+              disabled={loading}
+              accessibilityState={{ disabled: loading }}
+              hitSlop={8}
+              onPress={() => router.canGoBack() ? router.back() : router.replace('/')}
+              style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
+            >
+              <Svg width={22} height={22} viewBox="0 0 24 24" accessible={false}>
+                <Path d="M15 5L8 12L15 19" fill="none" stroke="#101057" strokeWidth={2}
+                  strokeLinecap="round" strokeLinejoin="round" />
+              </Svg>
+              <Text style={styles.backText}>Geri</Text>
+            </Pressable>
+
+            <MediFlowBrand />
+
+            <View style={styles.introduction}>
+              <Text style={styles.heading} accessibilityRole="header">Tekrar Hoş Geldiniz!</Text>
+              <Text style={styles.description}>
+                Hesabınıza giriş yaparak uygulamayı kullanmaya başlayabilirsiniz.
+              </Text>
+            </View>
+
+            <View style={styles.form}>
+              <View style={styles.field}>
+                <Text style={styles.label} nativeID="email-label">E-posta:</Text>
+                <View style={styles.inputContainer}>
+                  <Svg width={20} height={20} viewBox="0 0 24 24" accessible={false}>
+                    <Rect x={3} y={5} width={18} height={14} rx={2} fill="none"
+                      stroke="#999999" strokeWidth={1.5} />
+                    <Path d="M4 7L12 13L20 7" fill="none" stroke="#999999"
+                      strokeWidth={1.5} strokeLinejoin="round" />
+                  </Svg>
+                  <TextInput
+                    accessibilityLabel="E-posta adresi"
+                    editable={!loading}
+                    accessibilityLabelledBy="email-label"
+                    style={styles.input}
+                    value={email}
+                    onChangeText={(value) => { setEmail(value); setError(null); }}
+                    placeholder="ornek@mail.com"
+                    placeholderTextColor="#8A8A8A"
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    autoComplete="email"
+                    textContentType="emailAddress"
+                    returnKeyType="next"
+                    submitBehavior="submit"
+                    onSubmitEditing={() => passwordInput.current?.focus()}
+                  />
+                </View>
+              </View>
+
+              <View style={styles.field}>
+                <Text style={styles.label} nativeID="password-label">Şifre:</Text>
+                <View style={styles.inputContainer}>
+                  <Svg width={20} height={20} viewBox="0 0 24 24" accessible={false}>
+                    <Rect x={5} y={10} width={14} height={11} rx={2} fill="none"
+                      stroke="#999999" strokeWidth={1.5} />
+                    <Path d="M8 10V7A4 4 0 0 1 16 7V10" fill="none"
+                      stroke="#999999" strokeWidth={1.5} />
+                    <Circle cx={12} cy={15} r={1.2} fill="#999999" />
+                  </Svg>
+                  <TextInput
+                    ref={passwordInput}
+                    accessibilityLabel="Şifre"
+                    editable={!loading}
+                    accessibilityLabelledBy="password-label"
+                    style={styles.input}
+                    value={password}
+                    onChangeText={(value) => { setPassword(value); setError(null); }}
+                    placeholder="••••••"
+                    placeholderTextColor="#8A8A8A"
+                    secureTextEntry={!passwordVisible}
+                    autoCapitalize="none"
+                    autoCorrect={false}
+                    autoComplete="current-password"
+                    textContentType="password"
+                    returnKeyType="go"
+                    onSubmitEditing={handleLogin}
+                  />
+                  <Pressable
+                    accessibilityRole="button"
+                    accessibilityLabel={passwordVisible ? 'Şifreyi gizle' : 'Şifreyi göster'}
+                    disabled={loading}
+                    accessibilityState={{ disabled: loading }}
+                    onPress={() => setPasswordVisible((visible) => !visible)}
+                    style={({ pressed }) => [styles.eyeButton, pressed && styles.pressed]}
+                  >
+                    <Svg width={22} height={22} viewBox="0 0 24 24" accessible={false}>
+                      <Path d="M2 12S5.5 5 12 5S22 12 22 12S18.5 19 12 19S2 12 2 12Z"
+                        fill="none" stroke="#999999" strokeWidth={1.5} />
+                      <Circle cx={12} cy={12} r={3} fill="none" stroke="#999999" strokeWidth={1.5} />
+                      {passwordVisible ? (
+                        <Path d="M3 3L21 21" stroke="#999999" strokeWidth={1.5} strokeLinecap="round" />
+                      ) : null}
+                    </Svg>
+                  </Pressable>
+                </View>
+              </View>
+
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => Alert.alert('Şifremi Unuttum', 'Şifre sıfırlama ekranını sonraki adımlarda ekleyeceğiz.')}
+                disabled={loading}
+                accessibilityState={{ disabled: loading }}
+                style={({ pressed }) => [styles.forgotButton, pressed && styles.pressed]}
+              >
+                <Text style={styles.linkText}>Şifremi Unuttum?</Text>
+              </Pressable>
+
+              {error ? (
+                <Text style={styles.error} accessibilityRole="alert" accessibilityLiveRegion="polite">
+                  {error}
+                </Text>
+              ) : null}
+
+              <AuthButton
+                title={loading ? 'Giriş yapılıyor…' : 'Giriş Yap'}
+                onPress={handleLogin}
+                loading={loading}
+              />
+
+              <View style={styles.footer}>
+                <Text style={styles.footerText}>Hesabınız yok mu?</Text>
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => router.push('/kayit')}
+                  disabled={loading}
+                  accessibilityState={{ disabled: loading }}
+                  style={({ pressed }) => [styles.registerButton, pressed && styles.pressed]}
+                >
+                  <Text style={styles.linkText}>Kayıt Ol</Text>
+                </Pressable>
+              </View>
+            </View>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
+  );
+}
+
+const styles = StyleSheet.create({
+  screen: { flex: 1, backgroundColor: '#CEE0F3' },
+  keyboardContainer: { flex: 1 },
+  content: {
+    flexGrow: 1,
+    alignItems: 'center',
+    paddingHorizontal: 24,
+    paddingBottom: 24,
+  },
+  body: { width: '100%', maxWidth: 360 },
+  backButton: {
+    minHeight: 44,
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    marginBottom: 8,
+  },
+  backText: { fontSize: 15, color: '#101057' },
+  introduction: { marginTop: 48 },
+  heading: { fontSize: 22, fontWeight: '700', color: '#101057' },
+  description: { marginTop: 8, fontSize: 14, lineHeight: 20, color: '#161616' },
+  form: { marginTop: 48 },
+  field: { marginBottom: 24 },
+  label: { marginBottom: 8, fontSize: 20, color: '#101057', fontWeight: '500' },
+  inputContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 56,
+    paddingLeft: 14,
+    paddingRight: 6,
+    borderWidth: 1,
+    borderColor: '#777794',
+    borderRadius: 15,
+    backgroundColor: '#FFFFFF',
+    boxShadow: '0 3px 3px rgba(0, 0, 0, 0.22)',
+  },
+  input: {
+    flex: 1,
+    minWidth: 0,
+    paddingHorizontal: 12,
+    paddingVertical: 14,
+    fontSize: 18,
+    color: '#161616',
+  },
+  eyeButton: { width: 44, minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  forgotButton: {
+    alignSelf: 'flex-end',
+    minHeight: 44,
+    justifyContent: 'center',
+    marginTop: -16,
+    marginBottom: 16,
+  },
+  linkText: { fontSize: 16, fontWeight: '600', color: '#4947E8' },
+  error: { marginBottom: 16, color: '#A52030', fontSize: 14, lineHeight: 20 },
+  footer: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 12,
+    gap: 4,
+  },
+  footerText: { fontSize: 16, color: '#6F6F6F' },
+  registerButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
+  pressed: { opacity: 0.7 },
+});

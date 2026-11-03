@@ -62,7 +62,6 @@ export default function SimulationControls({
         setMessage(result.state === "waiting"
           ? "Mevcut muayenenin simülasyon süresi bekleniyor."
           : "Sıra ilerletildi ve Supabase’e kaydedildi.");
-        // Önceki istek tamamlanmadan yeni istek gönderilmez.
         timer = setTimeout(tick, seconds * 1000);
       } catch {
         if (!cancelled) stop("Bağlantı kesildi. Simülasyon durdu; yeniden başlatmadan önce listeyi kontrol et.");

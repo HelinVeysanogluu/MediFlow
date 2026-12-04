@@ -1,34 +1,27 @@
-import { type Session } from '@supabase/supabase-js';
+import { onAuthStateChanged, type User } from 'firebase/auth';
 import { createContext, type ReactNode, useContext, useEffect, useState } from 'react';
-import { supabase } from '../lib/supabase';
+import { firebaseAuth } from '../lib/firebase-auth';
 
 type SessionContextValue = {
-  session: Session | null;
+  user: User | null;
   loading: boolean;
 };
 
 const SessionContext = createContext<SessionContextValue | undefined>(undefined);
 
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<Session | null>(null);
+  const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    let active = true;
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, nextSession) => {
-      if (!active) return;
-      setSession(nextSession);
+    return onAuthStateChanged(firebaseAuth, (nextUser) => {
+      setUser(nextUser?.emailVerified ? nextUser : null);
       setLoading(false);
     });
-
-    return () => {
-      active = false;
-      subscription.unsubscribe();
-    };
   }, []);
 
   return (
-    <SessionContext.Provider value={{ session, loading }}>
+    <SessionContext.Provider value={{ user, loading }}>
       {children}
     </SessionContext.Provider>
   );

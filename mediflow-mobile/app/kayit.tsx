@@ -1,5 +1,5 @@
-import { type AuthError } from '@supabase/supabase-js';
 import { router } from 'expo-router';
+import { createUserWithEmailAndPassword, sendEmailVerification, signInWithEmailAndPassword, signOut, updateProfile } from 'firebase/auth';
 import { type ComponentRef, useRef, useState } from 'react';
 import {
   Keyboard,
@@ -17,32 +17,26 @@ import Svg, { Path } from 'react-native-svg';
 import AuthButton from '../components/AuthButton';
 import AuthField from '../components/AuthField';
 import MediFlowBrand from '../components/MediFlowBrand';
-import { supabase } from '../lib/supabase';
+import { authErrorCode } from '../lib/auth-errors';
+import { firebaseAuth } from '../lib/firebase-auth';
 
-function registrationErrorMessage(error: AuthError) {
-  switch (error.code) {
-    case 'user_already_exists':
-    case 'email_exists':
+function registrationErrorMessage(error: unknown) {
+  switch (authErrorCode(error)) {
+    case 'auth/email-already-in-use':
       return 'Bu e-posta adresiyle kayıtlı bir hesap var. Giriş yapmayı deneyebilirsin.';
-    case 'email_address_invalid':
+    case 'auth/invalid-email':
       return 'Bu e-posta adresi kabul edilmedi. Örnek veya deneme adresi yerine erişebildiğin gerçek bir e-posta adresi kullan.';
-    case 'validation_failed':
-      return 'Kayıt bilgileri kabul edilmedi. E-posta adresini ve formdaki bilgileri kontrol et.';
-    case 'weak_password':
+    case 'auth/weak-password':
+    case 'auth/password-does-not-meet-requirements':
       return 'Şifren yeterince güçlü değil. Daha uzun ve farklı karakterler içeren bir şifre dene.';
-    case 'password_too_long':
-      return 'Şifren çok uzun. Daha kısa bir şifre dene.';
-    case 'over_email_send_rate_limit':
-    case 'over_request_rate_limit':
+    case 'auth/too-many-requests':
       return 'Çok fazla istek gönderildi. Bir süre bekleyip tekrar dene.';
-    case 'email_address_not_authorized':
-      return 'Bu adrese doğrulama e-postası gönderilemiyor. E-posta gönderim ayarlarının kontrol edilmesi gerekiyor.';
-    case 'signup_disabled':
+    case 'auth/operation-not-allowed':
       return 'Yeni hesap kaydı şu anda kapalı.';
+    case 'auth/network-request-failed':
+      return 'Sunucuya ulaşılamadı. İnternet bağlantını kontrol edip tekrar dene.';
     default:
-      return error.status === 0 || error.name === 'AuthRetryableFetchError'
-        ? 'Sunucuya ulaşılamadı. İnternet bağlantını kontrol edip tekrar dene.'
-        : 'Kayıt işlemi tamamlanamadı. Lütfen daha sonra tekrar dene.';
+      return 'Kayıt işlemi tamamlanamadı. Lütfen daha sonra tekrar dene.';
   }
 }
 
@@ -55,6 +49,7 @@ export default function RegisterScreen() {
   const [success, setSuccess] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const submitting = useRef(false);
+  const createdEmail = useRef<string | null>(null);
   const emailInput = useRef<ComponentRef<typeof TextInput>>(null);
   const passwordInput = useRef<ComponentRef<typeof TextInput>>(null);
   const passwordRepeatInput = useRef<ComponentRef<typeof TextInput>>(null);
@@ -89,28 +84,26 @@ export default function RegisterScreen() {
     setLoading(true);
 
     try {
-      const { data, error: signUpError } = await supabase.auth.signUp({
-        email: email.trim(),
-        password,
-        options: { data: { full_name: fullName.trim() } },
-      });
+      const address = email.trim().toLowerCase();
+      const { user } = createdEmail.current === address
+        ? await signInWithEmailAndPassword(firebaseAuth, address, password)
+        : await createUserWithEmailAndPassword(firebaseAuth, address, password);
+      createdEmail.current = address;
 
-      if (signUpError) {
-        setError(registrationErrorMessage(signUpError));
-        return;
-      }
-      if (!data.user) {
-        setError('Kayıt işlemi tamamlanamadı. Lütfen tekrar dene.');
-        return;
+      try {
+        await updateProfile(user, { displayName: fullName.trim() });
+        if (!user.emailVerified) await sendEmailVerification(user);
+      } finally {
+        if (!user.emailVerified) await signOut(firebaseAuth);
       }
 
       setPassword('');
       setPasswordRepeat('');
-      setSuccess(data.session
-        ? 'Hesabın oluşturuldu.'
-        : 'Kayıt isteğin alındı. Doğrulama için e-posta kutunu kontrol et. Bu adresle zaten hesabın varsa giriş yapabilirsin.');
-    } catch {
-      setError('Sunucuya ulaşılamadı. İnternet bağlantını kontrol edip tekrar dene.');
+      setSuccess('Hesabın oluşturuldu. Gelen e-postadaki bağlantıyla adresini doğrula, ardından giriş yap.');
+    } catch (registrationError) {
+      setError(createdEmail.current === email.trim().toLowerCase()
+        ? 'Hesabın oluşturuldu ancak kayıt işlemi tamamlanamadı. Aynı e-posta ve şifreyle tekrar dene.'
+        : registrationErrorMessage(registrationError));
     } finally {
       submitting.current = false;
       setLoading(false);

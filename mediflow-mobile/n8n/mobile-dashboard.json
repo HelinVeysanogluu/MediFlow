@@ -1,0 +1,350 @@
+{
+  "name": "MediFlow Mobil Ana Sayfa",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "GET",
+        "path": "mediflow-mobile-dashboard",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "b1aa00d2-495a-42a1-82be-100000000001",
+      "name": "Mobil Ana Sayfa",
+      "webhookId": "6272bfbc-f66b-4e84-be85-a2bb98b028d8"
+    },
+    {
+      "parameters": {
+        "jsCode": "const header = $input.first().json.headers?.authorization;\nconst match = typeof header === 'string' && header.length <= 8192\n  ? /^Bearer ([A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]+)$/i.exec(header)\n  : null;\nif (!match) return [{ json: { allowed: false, statusCode: 401, body: { error: 'unauthenticated' } } }];\n\nlet claims;\ntry {\n  claims = JSON.parse(Buffer.from(match[1].split('.')[1], 'base64url').toString('utf8'));\n} catch {\n  return [{ json: { allowed: false, statusCode: 401, body: { error: 'unauthenticated' } } }];\n}\nconst project = 'mediflow-f0361';\nif (claims?.aud !== project || claims.iss !== 'https://securetoken.google.com/' + project ||\n    typeof claims.sub !== 'string' || !claims.sub || typeof claims.exp !== 'number' ||\n    claims.exp <= Date.now() / 1000) {\n  return [{ json: { allowed: false, statusCode: 401, body: { error: 'unauthenticated' } } }];\n}\nreturn [{ json: { allowed: true, token: match[1], subject: claims.sub } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ],
+      "id": "b1aa00d2-495a-42a1-82be-100000000002",
+      "name": "Oturum Belirtecini Al"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b1aa00d2-495a-42a1-82be-100000000023",
+              "leftValue": "={{ $json.allowed }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        440,
+        0
+      ],
+      "id": "b1aa00d2-495a-42a1-82be-100000000003",
+      "name": "Belirteç Var mı?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://identitytoolkit.googleapis.com/v1/accounts:lookup",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "key",
+              "value": "AIzaSyDbLZsMHCqhlTpVs0sPxQ5f_wm2iCgX9Gg"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "idToken",
+              "value": "={{ $json.token }}"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 8000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        660,
+        -100
+      ],
+      "id": "b1aa00d2-495a-42a1-82be-100000000004",
+      "name": "Firebase Oturumunu Doğrula",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const { body, statusCode } = $input.first().json;\nconst account = body?.users?.[0];\nconst subject = $('Oturum Belirtecini Al').first().json.subject;\nif (statusCode === 200 && body?.users?.length === 1 && account?.localId === subject &&\n    account.emailVerified === true && account.disabled !== true) {\n  return [{ json: { allowed: true, uid: subject } }];\n}\nconst status = !statusCode || statusCode === 429 || statusCode >= 500 ? 503 : 401;\nreturn [{ json: { allowed: false, statusCode: status, body: { error: status === 401 ? 'unauthenticated' : 'unavailable' } } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        -100
+      ],
+      "id": "b1aa00d2-495a-42a1-82be-100000000005",
+      "name": "Hesap Yetkisini Kontrol Et"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b1aa00d2-495a-42a1-82be-100000000026",
+              "leftValue": "={{ $json.allowed }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        -100
+      ],
+      "id": "b1aa00d2-495a-42a1-82be-100000000006",
+      "name": "Hesap Doğrulandı mı?"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://iwiisdukcrxmcbfobsww.supabase.co/rest/v1/rpc/mediflow_mobile_dashboard",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "p_firebase_uid",
+              "value": "={{ $json.uid }}"
+            },
+            {
+              "name": "p_hospital",
+              "value": "Malatya Eğitim ve Araştırma Hastanesi"
+            }
+          ]
+        },
+        "options": {
+          "timeout": 8000,
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1320,
+        -200
+      ],
+      "id": "b1aa00d2-495a-42a1-82be-100000000007",
+      "name": "Kullanıcının Randevu ve Sırasını Oku",
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const { body, statusCode } = $input.first().json;\nif (statusCode !== 200 || !Array.isArray(body?.appointments)) {\n  return [{ json: { statusCode: 503, body: { error: 'unavailable' } } }];\n}\nreturn [{ json: { statusCode: 200, body } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        -200
+      ],
+      "id": "b1aa00d2-495a-42a1-82be-100000000008",
+      "name": "Mobil Yanıtı Hazırla"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ $json.body }}",
+        "options": {
+          "responseCode": "={{ $json.statusCode }}",
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Cache-Control",
+                "value": "private, no-store"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.4,
+      "position": [
+        1760,
+        40
+      ],
+      "id": "b1aa00d2-495a-42a1-82be-100000000009",
+      "name": "Mobil Yanıtı Gönder"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Mobil Ana Sayfa": {
+      "main": [
+        [
+          {
+            "node": "Oturum Belirtecini Al",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Oturum Belirtecini Al": {
+      "main": [
+        [
+          {
+            "node": "Belirteç Var mı?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Belirteç Var mı?": {
+      "main": [
+        [
+          {
+            "node": "Firebase Oturumunu Doğrula",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mobil Yanıtı Gönder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Firebase Oturumunu Doğrula": {
+      "main": [
+        [
+          {
+            "node": "Hesap Yetkisini Kontrol Et",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hesap Yetkisini Kontrol Et": {
+      "main": [
+        [
+          {
+            "node": "Hesap Doğrulandı mı?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Hesap Doğrulandı mı?": {
+      "main": [
+        [
+          {
+            "node": "Kullanıcının Randevu ve Sırasını Oku",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Mobil Yanıtı Gönder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kullanıcının Randevu ve Sırasını Oku": {
+      "main": [
+        [
+          {
+            "node": "Mobil Yanıtı Hazırla",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mobil Yanıtı Hazırla": {
+      "main": [
+        [
+          {
+            "node": "Mobil Yanıtı Gönder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
+  }
+}

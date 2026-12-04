@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
+import { sendEmailVerification, signInWithEmailAndPassword, signOut } from 'firebase/auth';
 import { type ComponentRef, useRef, useState } from 'react';
 import {
-  Alert,
   Keyboard,
   KeyboardAvoidingView,
   Platform,
@@ -16,7 +16,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 import AuthButton from '../components/AuthButton';
 import MediFlowBrand from '../components/MediFlowBrand';
-import { supabase } from '../lib/supabase';
+import { authErrorCode } from '../lib/auth-errors';
+import { firebaseAuth } from '../lib/firebase-auth';
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('');
@@ -24,10 +25,12 @@ export default function LoginScreen() {
   const [passwordVisible, setPasswordVisible] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [canResend, setCanResend] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const submitting = useRef(false);
   const passwordInput = useRef<ComponentRef<typeof TextInput>>(null);
 
-  async function handleLogin() {
+  async function handleLogin(resendVerification = false) {
     if (submitting.current) return;
 
     if (!email.trim() || !password) {
@@ -40,40 +43,48 @@ export default function LoginScreen() {
     }
 
     setError(null);
+    setNotice(null);
+    setCanResend(false);
     Keyboard.dismiss();
     submitting.current = true;
     setLoading(true);
 
     try {
-      const { data, error: signInError } = await supabase.auth.signInWithPassword({
-        email: email.trim(),
-        password,
-      });
-
-      if (signInError) {
-        switch (signInError.code) {
-          case 'invalid_credentials':
-            setError('E-posta adresi veya şifre hatalı.');
-            break;
-          case 'email_not_confirmed':
+      const { user } = await signInWithEmailAndPassword(firebaseAuth, email.trim(), password);
+      if (!user.emailVerified) {
+        try {
+          if (resendVerification) {
+            await sendEmailVerification(user);
+            setNotice('Doğrulama e-postası gönderildi. Gelen kutunu ve spam klasörünü kontrol et.');
+          } else {
             setError('E-posta adresin henüz doğrulanmamış. Gelen e-postadaki doğrulama bağlantısını aç.');
-            break;
-          case 'over_request_rate_limit':
-            setError('Çok fazla giriş denemesi yapıldı. Bir süre bekleyip tekrar dene.');
-            break;
-          default:
-            setError('Giriş yapılamadı. Bağlantını kontrol edip tekrar dene.');
+          }
+        } finally {
+          await signOut(firebaseAuth);
+          setCanResend(true);
         }
-        return;
-      }
-      if (!data.session) {
-        setError('Oturum açılamadı. Lütfen tekrar dene.');
         return;
       }
 
       setPassword('');
-    } catch {
-      setError('Sunucuya ulaşılamadı. İnternet bağlantını kontrol edip tekrar dene.');
+    } catch (loginError) {
+      switch (authErrorCode(loginError)) {
+        case 'auth/invalid-credential':
+        case 'auth/user-not-found':
+        case 'auth/wrong-password':
+          setError('E-posta adresi veya şifre hatalı.');
+          break;
+        case 'auth/too-many-requests':
+          setError('Çok fazla istek gönderildi. Bir süre bekleyip tekrar dene.');
+          break;
+        case 'auth/network-request-failed':
+          setError('Sunucuya ulaşılamadı. İnternet bağlantını kontrol edip tekrar dene.');
+          break;
+        default:
+          setError(resendVerification
+            ? 'Doğrulama e-postası gönderilemedi. Daha sonra tekrar dene.'
+            : 'Giriş yapılamadı. Daha sonra tekrar dene.');
+      }
     } finally {
       submitting.current = false;
       setLoading(false);
@@ -134,7 +145,7 @@ export default function LoginScreen() {
                     accessibilityLabelledBy="email-label"
                     style={styles.input}
                     value={email}
-                    onChangeText={(value) => { setEmail(value); setError(null); }}
+                    onChangeText={(value) => { setEmail(value); setError(null); setNotice(null); setCanResend(false); }}
                     placeholder="ornek@mail.com"
                     placeholderTextColor="#8A8A8A"
                     keyboardType="email-address"
@@ -166,7 +177,7 @@ export default function LoginScreen() {
                     accessibilityLabelledBy="password-label"
                     style={styles.input}
                     value={password}
-                    onChangeText={(value) => { setPassword(value); setError(null); }}
+                    onChangeText={(value) => { setPassword(value); setError(null); setCanResend(false); }}
                     placeholder="••••••"
                     placeholderTextColor="#8A8A8A"
                     secureTextEntry={!passwordVisible}
@@ -175,7 +186,7 @@ export default function LoginScreen() {
                     autoComplete="current-password"
                     textContentType="password"
                     returnKeyType="go"
-                    onSubmitEditing={handleLogin}
+                    onSubmitEditing={() => void handleLogin()}
                   />
                   <Pressable
                     accessibilityRole="button"
@@ -199,7 +210,7 @@ export default function LoginScreen() {
 
               <Pressable
                 accessibilityRole="button"
-                onPress={() => Alert.alert('Şifremi Unuttum', 'Şifre sıfırlama ekranını sonraki adımlarda ekleyeceğiz.')}
+                onPress={() => router.push({ pathname: '/sifremi-unuttum', params: { email: email.trim() } })}
                 disabled={loading}
                 accessibilityState={{ disabled: loading }}
                 style={({ pressed }) => [styles.forgotButton, pressed && styles.pressed]}
@@ -213,9 +224,19 @@ export default function LoginScreen() {
                 </Text>
               ) : null}
 
+              {notice ? (
+                <Text style={styles.notice} accessibilityLiveRegion="polite">{notice}</Text>
+              ) : null}
+              {canResend ? (
+                <Pressable accessibilityRole="button" disabled={loading}
+                  onPress={() => void handleLogin(true)} style={({ pressed }) => [styles.forgotButton, pressed && styles.pressed]}>
+                  <Text style={styles.linkText}>Doğrulama E-postasını Tekrar Gönder</Text>
+                </Pressable>
+              ) : null}
+
               <AuthButton
                 title={loading ? 'Giriş yapılıyor…' : 'Giriş Yap'}
-                onPress={handleLogin}
+                onPress={() => void handleLogin()}
                 loading={loading}
               />
 
@@ -294,6 +315,7 @@ const styles = StyleSheet.create({
   },
   linkText: { fontSize: 16, fontWeight: '600', color: '#4947E8' },
   error: { marginBottom: 16, color: '#A52030', fontSize: 14, lineHeight: 20 },
+  notice: { marginBottom: 16, color: '#18533B', fontSize: 14, lineHeight: 20 },
   footer: {
     flexDirection: 'row',
     flexWrap: 'wrap',

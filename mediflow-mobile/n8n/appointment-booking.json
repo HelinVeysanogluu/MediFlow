@@ -1,0 +1,325 @@
+{
+  "name": "MediFlow Randevu Oluşturma",
+  "active": false,
+  "nodes": [
+    {
+      "parameters": {
+        "formTitle": "MediFlow Randevu Oluştur",
+        "formFields": {
+          "values": [
+            {
+              "fieldLabel": "Hasta Adı"
+            },
+            {
+              "fieldLabel": "Randevu Tarihi"
+            },
+            {
+              "fieldLabel": "Randevu Saati"
+            },
+            {
+              "fieldLabel": "MediFlow E-posta",
+              "fieldType": "email",
+              "requiredField": true
+            }
+          ]
+        },
+        "options": {
+          "buttonLabel": "Doktor seçimine geç",
+          "customCss": ":root {\n  --font-family: \"Segoe UI\", system-ui, sans-serif;\n  --font-size-header: 30px;\n  --font-size-paragraph: 15px;\n  --font-size-label: 14px;\n  --font-size-input: 16px;\n  --color-background: #ecf4fb;\n  --color-card-bg: #ffffff;\n  --color-card-border: #dce7f2;\n  --color-header: #101057;\n  --color-header-subtext: #455a72;\n  --color-label: #213650;\n  --color-input-text: #172f4c;\n  --color-input-border: #acbfd6;\n  --color-focus-border: #3452d1;\n  --color-submit-btn-bg: #2847c8;\n  --color-submit-btn-text: #ffffff;\n  --color-required: #a5233c;\n  --color-error: #a5233c;\n  --container-width: 616px;\n  --padding-container-top: 48px;\n  --padding-card: 36px;\n  --padding-form-input: 13px;\n  --border-radius-card: 24px;\n  --border-radius-input: 12px;\n  --submit-btn-height: 50px;\n  --box-shadow-card: 0 18px 52px rgba(19, 49, 94, 0.13);\n}\n\nbody {\n  min-height: 100vh;\n  background-image: radial-gradient(ellipse at top, #dae8ff, #f3f8fc 72%);\n}\n\n.container {\n  max-width: calc(100% - 32px);\n}\n\n#n8n-form {\n  text-align: left;\n}\n\n#n8n-form .form-header {\n  text-align: left;\n  border-bottom: 1px solid #e4edf6;\n  padding-bottom: 18px;\n  margin-bottom: 24px;\n}\n\n#n8n-form .form-header::before {\n  content: \"MediFlow\";\n  display: inline-flex;\n  align-items: center;\n  min-height: 42px;\n  margin-bottom: 18px;\n  padding: 0 14px 0 46px;\n  border-radius: 12px;\n  background: #edf2ff url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cpath%20d%3D%22M32%2054C26%2051%208%2040%208%2023C8%2010%2023%206%2032%2017C41%206%2056%2010%2056%2023C56%2040%2038%2051%2032%2054Z%22%20fill%3D%22none%22%20stroke%3D%22%234566FF%22%20stroke-width%3D%224%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M15%2032H22L27%2022L34%2042L39%2028L43%2035H49%22%20fill%3D%22none%22%20stroke%3D%22%234566FF%22%20stroke-width%3D%223.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E\") no-repeat 10px center / 27px 27px;\n  color: #101057;\n  font-size: 16px;\n  font-weight: 750;\n}\n\n#n8n-form .form-header h1 {\n  font-weight: 750;\n  line-height: 1.2;\n  letter-spacing: -0.035em;\n}\n\n#n8n-form .form-header p {\n  line-height: 1.55;\n}\n\n#n8n-form .inputs-wrapper {\n  gap: 18px;\n}\n\n#submit-btn {\n  margin-top: 22px;\n  border-radius: 12px;\n  font-size: 15px;\n  font-weight: 700;\n}\n\n#submit-btn:hover:not(:disabled) {\n  background-color: #1e369c;\n}\n\n#submit-btn:focus-visible,\n.multiselect[data-radio-select] .multiselect-checkbox:focus-visible {\n  outline: 3px solid #3452d1;\n  outline-offset: 3px;\n}\n\n.multiselect[data-radio-select] {\n  display: grid;\n  gap: 9px;\n  padding: 6px 0 0;\n}\n\n.multiselect[data-radio-select] .multiselect-option {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  min-height: 50px;\n  padding: 0 12px;\n  border: 1px solid #d8e5f2;\n  border-radius: 12px;\n  background-color: #f8fbfe;\n}\n\n.multiselect[data-radio-select] .multiselect-option:hover {\n  border-color: #849ce0;\n}\n\n.multiselect[data-radio-select] .multiselect-option:has(input:checked) {\n  border-color: #3452d1;\n  background-color: #eef2ff;\n}\n\n.multiselect[data-radio-select] .multiselect-option label {\n  flex: 1;\n  padding: 12px 0;\n  color: #213650;\n  font-size: 14px;\n  font-weight: 600;\n  line-height: 1.45;\n  overflow-wrap: anywhere;\n}\n\n@media (max-width: 560px) {\n  :root {\n    --font-size-header: 25px;\n    --padding-container-top: 20px;\n    --padding-card: 22px;\n    --border-radius-card: 18px;\n  }\n}",
+          "path": "mediflow-randevu"
+        }
+      },
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.6,
+      "position": [
+        992,
+        320
+      ],
+      "id": "02b38d0e-7bce-4241-8df5-ed37136ac629",
+      "name": "Randevu Oluşturma Formu",
+      "webhookId": "bfe72b66-8a63-4d60-a349-6008411b19dc"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://iwiisdukcrxmcbfobsww.supabase.co/rest/v1/rpc/mediflow_register_appointment",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "p_patient_name",
+              "value": "={{ $('Randevu Oluşturma Formu').first().json[\"Hasta Adı\"].trim() }}"
+            },
+            {
+              "name": "p_appointment_date",
+              "value": "={{ $('Randevu Oluşturma Formu').first().json[\"Randevu Tarihi\"].trim() }}"
+            },
+            {
+              "name": "p_appointment_time",
+              "value": "={{ $('Randevu Oluşturma Formu').first().json[\"Randevu Saati\"].trim() }}"
+            },
+            {
+              "name": "p_doctor_id",
+              "value": "={{ $('Randevu Doktor Listesi').first().json.body.find((doctor, index) =>\n  `${index + 1}. ${doctor.name} — ${doctor.clinic?.name ?? 'Poliklinik belirtilmemiş'}` === $json.doktor\n)?.id }}"
+            },
+            {
+              "name": "p_patient_email",
+              "value": "={{ $(\"Randevu Oluşturma Formu\").first().json[\"MediFlow E-posta\"].trim() }}"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "text"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        1392,
+        256
+      ],
+      "id": "df169124-1439-4cda-a550-d5f15b62575b",
+      "name": "Randevuyu Kaydet",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "dAWMYyBeoPFNTBn5",
+          "name": "Header Auth account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "url": "https://iwiisdukcrxmcbfobsww.supabase.co/rest/v1/doctors",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "select",
+              "value": "id,name,clinic:clinics(name)"
+            },
+            {
+              "name": "order",
+              "value": "name.asc"
+            }
+          ]
+        },
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "responseFormat": "json"
+            }
+          }
+        }
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        992,
+        128
+      ],
+      "id": "a8753d78-e903-4a5a-98cc-00afcfa9cf91",
+      "name": "Randevu Doktor Listesi",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "dAWMYyBeoPFNTBn5",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "defineForm": "json",
+        "jsonOutput": "={{ JSON.stringify([\n  {\n    fieldLabel: 'Doktor',\n    fieldName: 'doktor',\n    fieldType: 'radio',\n    requiredField: true,\n    fieldOptions: {\n      values: $json.body.map((doctor, index) => ({\n        option: `${index + 1}. ${doctor.name} — ${doctor.clinic?.name ?? 'Poliklinik belirtilmemiş'}`\n      }))\n    }\n  }\n]) }}",
+        "options": {
+          "buttonLabel": "Randevuyu kaydet",
+          "customCss": ":root {\n  --font-family: \"Segoe UI\", system-ui, sans-serif;\n  --font-size-header: 30px;\n  --font-size-paragraph: 15px;\n  --font-size-label: 14px;\n  --font-size-input: 16px;\n  --color-background: #ecf4fb;\n  --color-card-bg: #ffffff;\n  --color-card-border: #dce7f2;\n  --color-header: #101057;\n  --color-header-subtext: #455a72;\n  --color-label: #213650;\n  --color-input-text: #172f4c;\n  --color-input-border: #acbfd6;\n  --color-focus-border: #3452d1;\n  --color-submit-btn-bg: #2847c8;\n  --color-submit-btn-text: #ffffff;\n  --color-required: #a5233c;\n  --color-error: #a5233c;\n  --container-width: 616px;\n  --padding-container-top: 48px;\n  --padding-card: 36px;\n  --padding-form-input: 13px;\n  --border-radius-card: 24px;\n  --border-radius-input: 12px;\n  --submit-btn-height: 50px;\n  --box-shadow-card: 0 18px 52px rgba(19, 49, 94, 0.13);\n}\n\nbody {\n  min-height: 100vh;\n  background-image: radial-gradient(ellipse at top, #dae8ff, #f3f8fc 72%);\n}\n\n.container {\n  max-width: calc(100% - 32px);\n}\n\n#n8n-form {\n  text-align: left;\n}\n\n#n8n-form .form-header {\n  text-align: left;\n  border-bottom: 1px solid #e4edf6;\n  padding-bottom: 18px;\n  margin-bottom: 24px;\n}\n\n#n8n-form .form-header::before {\n  content: \"MediFlow\";\n  display: inline-flex;\n  align-items: center;\n  min-height: 42px;\n  margin-bottom: 18px;\n  padding: 0 14px 0 46px;\n  border-radius: 12px;\n  background: #edf2ff url(\"data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Cpath%20d%3D%22M32%2054C26%2051%208%2040%208%2023C8%2010%2023%206%2032%2017C41%206%2056%2010%2056%2023C56%2040%2038%2051%2032%2054Z%22%20fill%3D%22none%22%20stroke%3D%22%234566FF%22%20stroke-width%3D%224%22%20stroke-linejoin%3D%22round%22%2F%3E%3Cpath%20d%3D%22M15%2032H22L27%2022L34%2042L39%2028L43%2035H49%22%20fill%3D%22none%22%20stroke%3D%22%234566FF%22%20stroke-width%3D%223.5%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%2F%3E%3C%2Fsvg%3E\") no-repeat 10px center / 27px 27px;\n  color: #101057;\n  font-size: 16px;\n  font-weight: 750;\n}\n\n#n8n-form .form-header h1 {\n  font-weight: 750;\n  line-height: 1.2;\n  letter-spacing: -0.035em;\n}\n\n#n8n-form .form-header p {\n  line-height: 1.55;\n}\n\n#n8n-form .inputs-wrapper {\n  gap: 18px;\n}\n\n#submit-btn {\n  margin-top: 22px;\n  border-radius: 12px;\n  font-size: 15px;\n  font-weight: 700;\n}\n\n#submit-btn:hover:not(:disabled) {\n  background-color: #1e369c;\n}\n\n#submit-btn:focus-visible,\n.multiselect[data-radio-select] .multiselect-checkbox:focus-visible {\n  outline: 3px solid #3452d1;\n  outline-offset: 3px;\n}\n\n.multiselect[data-radio-select] {\n  display: grid;\n  gap: 9px;\n  padding: 6px 0 0;\n}\n\n.multiselect[data-radio-select] .multiselect-option {\n  display: flex;\n  align-items: center;\n  gap: 12px;\n  min-height: 50px;\n  padding: 0 12px;\n  border: 1px solid #d8e5f2;\n  border-radius: 12px;\n  background-color: #f8fbfe;\n}\n\n.multiselect[data-radio-select] .multiselect-option:hover {\n  border-color: #849ce0;\n}\n\n.multiselect[data-radio-select] .multiselect-option:has(input:checked) {\n  border-color: #3452d1;\n  background-color: #eef2ff;\n}\n\n.multiselect[data-radio-select] .multiselect-option label {\n  flex: 1;\n  padding: 12px 0;\n  color: #213650;\n  font-size: 14px;\n  font-weight: 600;\n  line-height: 1.45;\n  overflow-wrap: anywhere;\n}\n\n@media (max-width: 560px) {\n  :root {\n    --font-size-header: 25px;\n    --padding-container-top: 20px;\n    --padding-card: 22px;\n    --border-radius-card: 18px;\n  }\n}"
+        }
+      },
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        1200,
+        128
+      ],
+      "id": "b9701742-48ec-4fdf-aeab-3a96ba7ba5a7",
+      "name": "Randevu İçin Doktor Seç",
+      "webhookId": "4d63a5a5-f3a4-456b-88ff-4cb0e221fa7c"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 4
+          },
+          "conditions": [
+            {
+              "id": "fe30ef26-3546-4495-b862-08fe5bd19d3e",
+              "leftValue": "={{ (() => {\n  const form = $('Randevu Oluşturma Formu').first().json;\n  const date = String(form['Randevu Tarihi'] ?? '').trim();\n  const time = String(form['Randevu Saati'] ?? '').trim();\n\n  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) return false;\n  if (!/^([01]\\d|2[0-3]):(00|15|30|45)$/.test(time)) return false;\n\n  const appointment = DateTime.fromISO(`${date}T${time}`, {\n    zone: 'Europe/Istanbul'\n  });\n\n  return appointment.isValid && appointment.toMillis() > $now.toMillis();\n})() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.4,
+      "position": [
+        1200,
+        368
+      ],
+      "id": "9ba6ad57-d7dc-46c1-ae70-c5cda15621b2",
+      "name": "Randevu Zamanını Kontrol Et"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Randevu kaydedilemedi",
+        "completionMessage": "Gelecekteki bir tarih seç ve saati 14:37 örneğindeki gibi yaz.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        1392,
+        448
+      ],
+      "id": "b7d52e52-fdf2-4a78-bc44-daf1f139eab2",
+      "name": "Randevu Uyarısı",
+      "webhookId": "4e76b391-6396-43c2-9e1c-737e8a5dc868"
+    },
+    {
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Randevunuz oluşturuldu",
+        "completionMessage": "Randevunuz başarıyla kaydedildi. Sağlıklı günler dileriz.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "position": [
+        1584,
+        256
+      ],
+      "id": "1e329f98-727d-4db1-a9a7-9d03af2ab34c",
+      "name": "Form",
+      "webhookId": "7f8da188-a8ac-4fd8-bccc-342801a704d0"
+    },
+    {
+      "id": "86ab5ff3-a5b6-481f-a6d5-0f190c4793f0",
+      "name": "Kayıt Hatası",
+      "type": "n8n-nodes-base.form",
+      "typeVersion": 2.5,
+      "webhookId": "c146eae7-9f66-4ab2-9b7f-fe2aa7c0f7c0",
+      "position": [
+        1612,
+        436
+      ],
+      "parameters": {
+        "operation": "completion",
+        "completionTitle": "Randevu kaydedilemedi",
+        "completionMessage": "E-posta adresini ve randevu bilgilerini kontrol edip yeniden dene.",
+        "options": {}
+      }
+    }
+  ],
+  "connections": {
+    "Randevu Oluşturma Formu": {
+      "main": [
+        [
+          {
+            "node": "Randevu Doktor Listesi",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Randevuyu Kaydet": {
+      "main": [
+        [
+          {
+            "node": "Form",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Kayıt Hatası",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Randevu Doktor Listesi": {
+      "main": [
+        [
+          {
+            "node": "Randevu İçin Doktor Seç",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Randevu İçin Doktor Seç": {
+      "main": [
+        [
+          {
+            "node": "Randevu Zamanını Kontrol Et",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Randevu Zamanını Kontrol Et": {
+      "main": [
+        [
+          {
+            "node": "Randevuyu Kaydet",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Randevu Uyarısı",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "Europe/Istanbul",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
+  }
+}

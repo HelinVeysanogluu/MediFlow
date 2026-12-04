@@ -19,7 +19,6 @@ export async function addAppointmentAction(patientName: string, doctorId: string
   if (!Number.isFinite(parsedDate.getTime()) || parsedDate.toISOString().slice(0, 10) !== date) {
     return { ok: false, error: "Geçerli bir randevu tarihi seç." };
   }
-  // Tarih ve saat Türkiye yerel saati olarak saklanır ve karşılaştırılır.
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit",
     hour: "2-digit", minute: "2-digit", hourCycle: "h23",

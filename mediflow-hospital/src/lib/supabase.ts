@@ -2,7 +2,6 @@ import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import { headers } from "next/headers";
 
-// Giriş sistemi kurulana kadar yönetici bağlantısı yalnızca yerel geliştirmede kullanılabilir.
 export async function getSupabase() {
   const host = (await headers()).get("host") ?? "";
   if (process.env.NODE_ENV !== "development" || !/^(localhost|127\.0\.0\.1)(:\d+)?$/.test(host)) {

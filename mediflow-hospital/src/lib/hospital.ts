@@ -15,7 +15,6 @@ export async function getHospitalData(): Promise<{ data: HospitalData | null; er
   try {
     supabase = await getSupabase();
   } catch (error) {
-    // Yapılandırma hataları dışında anahtar/bağlantı ayrıntılarını tarayıcıya taşımayız.
     const message = error instanceof Error && (error.message.startsWith("Bağlantı için") || error.message.startsWith("Bu panel"))
       ? error.message : "Supabase bağlantı ayarlarını kontrol et.";
     return { data: null, error: message };

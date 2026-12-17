@@ -27,13 +27,15 @@ as $$
   ), own_appointments as (
     select a.id, a.appointment_date, a.patient_id,
            a.appointment_date + a.appointment_time::time as starts_at,
-           c.name as clinic, d.room
+           c.name as clinic, d.room,
+           coalesce(p.status = 'Tamamlandı', false) as completed
     from public.appointments a
     join public.doctors d on d.id = a.doctor_id
     join public.clinics c on c.id = d.clinic_id
+    left join public.patients p on p.id = a.patient_id
     where a.firebase_uid = nullif(p_firebase_uid, '')
   ), appointment_details as (
-    select a.id, a.starts_at, jsonb_build_object(
+    select a.id, a.starts_at, a.completed, jsonb_build_object(
       'id', a.id::text,
       'clinic', a.clinic,
       'hospital', p_hospital,
@@ -80,20 +82,20 @@ as $$
       and p.queue_date between q.queue_date - 30 and q.queue_date
       and p.status = 'Tamamlandı'
       and p.examination_finished_at > p.examination_started_at
-    having count(*) >= 3
+    having count(*) >= 1
   )
   select jsonb_build_object(
     'appointments', coalesce((
       select jsonb_agg(a.details order by a.starts_at, a.id)
       from appointment_details a
-      where a.starts_at >= (select local_time from hospital_clock)
+      where not a.completed and a.starts_at >= (select local_time from hospital_clock)
     ), '[]'::jsonb),
     'pastAppointments', coalesce((
       select jsonb_agg(a.details order by a.starts_at desc, a.id desc)
       from (
         select id, starts_at, details
         from appointment_details
-        where starts_at < (select local_time from hospital_clock)
+        where completed or starts_at < (select local_time from hospital_clock)
         order by starts_at desc, id desc
         limit 2
       ) a

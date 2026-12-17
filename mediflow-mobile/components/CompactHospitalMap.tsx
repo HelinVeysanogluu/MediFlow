@@ -1,15 +1,19 @@
-import { useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { Keyboard, Linking, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import Svg, { Circle, Image as SvgImage, Line, Rect, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, Image as SvgImage } from 'react-native-svg';
 import type { Appointment } from '../lib/dashboard';
 import { fallbackGuide, fetchHospitalGuide, floorLabel, matchDepartment, normalizeDepartment, type BlockGroup, type GuideEntry } from '../lib/hospital-guide';
-import { destinationKey, findIndoorRoute, routeSteps, type IndoorMap } from '../lib/indoor-routing';
+import { destinationKey } from '../lib/indoor-routing';
 import { buildDemoMap, destinationInfo, verifiedIndoorMap, wayfindingEntries } from '../lib/malatya-wayfinding';
 import DashboardIcon from './DashboardIcon';
+import CampusTravel from './CampusTravel';
+import BrandGradient from './BrandGradient';
+import RouteGuide from './IndoorRouteGuide';
+import { cardShadow, raisedCardShadow, theme } from '../lib/theme';
 
 const campus = require('../assets/maps/malatya-campus.jpg');
-const colors = { ink: '#172552', accent: '#414DD2', pale: '#E9EDFF', muted: '#51627C', line: '#D9E3F0' };
+const colors = { ink: theme.ink, accent: theme.accent, pale: theme.lavender, muted: theme.muted, line: theme.border };
 
 function Button({ label, onPress, primary, selected, disabled }: {
   label: string; onPress: () => void; primary?: boolean; selected?: boolean; disabled?: boolean;
@@ -39,84 +43,10 @@ function CampusPlan() {
   );
 }
 
-type Route = NonNullable<ReturnType<typeof findIndoorRoute>>;
+let cachedGuideEntries: GuideEntry[] | null = null;
 
-function RoutePlan({ map, route, step, demo }: { map: IndoorMap; route: Route; step: ReturnType<typeof routeSteps>[number]; demo: boolean }) {
-  const { floor } = step.point;
-  const points = new Map(map.points.filter(point => point.floor === floor).map(point => [point.id, point]));
-  const doors = new Set(Object.values(map.destinations));
-  const legs = route.legs.filter(leg => leg.kind === 'walk' && leg.from.floor === floor);
-  return (
-    <View style={s.canvas}>
-      <Svg width="100%" height="100%" viewBox="0 0 360 261" accessible
-        accessibilityLabel={`${floorLabel(floor)} rota çizimi. ${step.text}`}>
-        <Rect x={7} y={8} width={346} height={245} rx={14} fill="#F5F7FD" stroke="#D8E2F1" />
-        {demo ? <>
-          <Rect x={17} y={46} width={145} height={29} rx={6} fill="#E6EBFF" />
-          <Rect x={198} y={46} width={145} height={29} rx={6} fill="#E6EBFF" />
-          <SvgText x={89} y={64} textAnchor="middle" fill={colors.muted} fontSize={11}>A–B–C</SvgText>
-          <SvgText x={270} y={64} textAnchor="middle" fill={colors.muted} fontSize={11}>D–E–F</SvgText>
-        </> : null}
-        {map.links.filter(link => link.kind === 'walk' && !doors.has(link.from) && !doors.has(link.to)).map(link => {
-          const from = points.get(link.from);
-          const to = points.get(link.to);
-          return from && to ? <Line key={`${link.from}/${link.to}`} x1={from.x} y1={from.y} x2={to.x} y2={to.y}
-            stroke="#DBE5F3" strokeWidth={16} strokeLinecap="round" /> : null;
-        })}
-        {legs.map(({ from, to }) => <Line key={`${from.id}/${to.id}`} x1={from.x} y1={from.y} x2={to.x} y2={to.y}
-          stroke={colors.accent} strokeWidth={5} strokeLinecap="round" />)}
-        {[...points.values()].filter(point => point.label && !doors.has(point.id)).map(point => (
-          <Circle key={point.id} cx={point.x} cy={point.y} r={5} fill="#FFF" stroke={colors.muted} strokeWidth={2} />
-        ))}
-        {[...points.values()].filter(point => point.label && !doors.has(point.id)).map(point => (
-          <SvgText key={point.id} x={Math.min(315, point.x)} y={point.y + 16} textAnchor="middle" fill={colors.muted} fontSize={9}>{point.label}</SvgText>
-        ))}
-        {route.target.floor === floor ? (
-          <Circle cx={route.target.x} cy={route.target.y} r={8} fill="#07806A" stroke="#FFF" strokeWidth={2} />
-        ) : null}
-        <SvgText x={180} y={33} textAnchor="middle" fill={colors.ink} fontSize={13} fontWeight="700">{floorLabel(floor)}</SvgText>
-        <Circle cx={step.point.x} cy={step.point.y} r={12} fill="none" stroke={colors.accent} strokeWidth={2.5} />
-      </Svg>
-    </View>
-  );
-}
-
-function RouteGuide({ map, destination, demo }: { map: IndoorMap; destination: GuideEntry; demo: boolean }) {
-  const [start, setStart] = useState(map.starts[0]);
-  const [avoidStairs, setAvoidStairs] = useState(true);
-  const [stepIndex, setStepIndex] = useState(0);
-  const target = map.destinations[destinationKey(destination)];
-  const route = findIndoorRoute(map, start, target, avoidStairs);
-  const steps = route ? routeSteps(route) : [];
-  const step = steps[stepIndex];
-  return (
-    <>
-      {demo ? <Text style={s.warning}>Şematik rota · Koridor ve kat geçişlerini temsil eder.</Text> : null}
-      <Text style={s.label}>Başlangıç noktanı seç</Text>
-      <View style={s.row}>
-        {map.starts.map(id => <Button key={id} label={map.points.find(point => point.id === id)?.label ?? id}
-          selected={id === start} onPress={() => { setStart(id); setStepIndex(0); }} />)}
-        <Button label="Merdivensiz rota" selected={avoidStairs} onPress={() => { setAvoidStairs(!avoidStairs); setStepIndex(0); }} />
-      </View>
-      {route && step ? (
-        <>
-          <RoutePlan map={map} route={route} step={step} demo={demo} />
-          <View style={s.step} accessibilityLiveRegion="polite">
-            <Text style={s.label}>Adım {stepIndex + 1}/{steps.length} · {floorLabel(step.point.floor)}</Text>
-            <Text style={s.stepText}>{step.text}</Text>
-          </View>
-          <View style={s.row}>
-            <Button label="Önceki adım" disabled={stepIndex === 0} onPress={() => setStepIndex(stepIndex - 1)} />
-            <Button label="Sonraki adım" primary disabled={stepIndex === steps.length - 1} onPress={() => setStepIndex(stepIndex + 1)} />
-          </View>
-        </>
-      ) : <Text style={s.body}>Bu başlangıç noktası ve tercihle ulaşılabilen bir rota bulunamadı.</Text>}
-    </>
-  );
-}
-
-export default function CompactHospitalMap({ appointment }: { appointment?: Appointment }) {
-  const [entries, setEntries] = useState(fallbackGuide);
+function CompactHospitalMap({ appointment }: { appointment?: Appointment }) {
+  const [entries, setEntries] = useState(cachedGuideEntries ?? fallbackGuide);
   const [offline, setOffline] = useState(false);
   const [query, setQuery] = useState('');
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -124,14 +54,19 @@ export default function CompactHospitalMap({ appointment }: { appointment?: Appo
   const [floor, setFloor] = useState<number | null>(null);
   const [destination, setDestination] = useState<GuideEntry | null>(null);
   const [showCampus, setShowCampus] = useState(false);
+  const [showTravel, setShowTravel] = useState(false);
   const [showDemo, setShowDemo] = useState(false);
   const [linkError, setLinkError] = useState(false);
 
   useEffect(() => {
+    if (cachedGuideEntries) return;
     const controller = new AbortController();
     let mounted = true;
     const timeout = setTimeout(() => controller.abort(), 10000);
-    fetchHospitalGuide(controller.signal).then(rows => { if (mounted) setEntries(rows); })
+    fetchHospitalGuide(controller.signal).then(rows => {
+      cachedGuideEntries = rows;
+      if (mounted) setEntries(rows);
+    })
       .catch(() => { if (mounted) setOffline(true); }).finally(() => clearTimeout(timeout));
     return () => { mounted = false; clearTimeout(timeout); controller.abort(); };
   }, []);
@@ -142,12 +77,18 @@ export default function CompactHospitalMap({ appointment }: { appointment?: Appo
     const present = directory.some(row => destinationKey(row) === destinationKey(destination));
     return buildDemoMap(present ? directory : [...directory, destination]);
   }, [directory, destination, showDemo]);
-  const search = normalizeDepartment(query);
-  const availableFloors = [...new Set(directory.filter(entry => !group || entry.block_group === group).map(entry => entry.floor))].sort((a, b) => a - b);
-  const results = directory.filter(entry => (!group || entry.block_group === group) && (floor === null || entry.floor === floor)
-    && [entry.name, ...entry.aliases].some(name => normalizeDepartment(name).includes(search)))
-    .sort((a, b) => a.name.localeCompare(b.name, 'tr') || a.floor - b.floor);
-  const appointmentMatches = appointment ? matchDepartment(directory, appointment.clinic) : [];
+  const search = useMemo(() => normalizeDepartment(query), [query]);
+  const availableFloors = useMemo(
+    () => [...new Set(directory.filter(entry => !group || entry.block_group === group).map(entry => entry.floor))].sort((a, b) => a - b),
+    [directory, group],
+  );
+  const results = useMemo(
+    () => directory.filter(entry => (!group || entry.block_group === group) && (floor === null || entry.floor === floor)
+      && [entry.name, ...entry.aliases].some(name => normalizeDepartment(name).includes(search)))
+      .sort((a, b) => a.name.localeCompare(b.name, 'tr') || a.floor - b.floor),
+    [directory, group, floor, search],
+  );
+  const appointmentMatches = useMemo(() => (appointment ? matchDepartment(directory, appointment.clinic) : []), [appointment, directory]);
   const info = destination ? destinationInfo(destination) : null;
   const verified = destination && !info?.conflict && verifiedIndoorMap.starts.length > 0 && Boolean(verifiedIndoorMap.destinations[destinationKey(destination)]);
 
@@ -160,6 +101,7 @@ export default function CompactHospitalMap({ appointment }: { appointment?: Appo
 
   function closePanel() {
     if (showCampus) setShowCampus(false);
+    else if (showTravel) setShowTravel(false);
     else if (showDemo) setShowDemo(false);
     else setDestination(null);
   }
@@ -179,6 +121,16 @@ export default function CompactHospitalMap({ appointment }: { appointment?: Appo
       <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={s.content}>
         {!query.trim() ? (
           <>
+            <Pressable accessibilityRole="button" onPress={() => { Keyboard.dismiss(); setShowTravel(true); }}
+              style={({ pressed }) => [s.travelCard, pressed && s.dim]}>
+              <BrandGradient dark />
+              <View style={s.travelIcon}><DashboardIcon name="pin" color={theme.white} size={23} /></View>
+              <View style={s.flex}>
+                <Text style={s.travelTitle}>Hastaneye yol tarifi</Text>
+                <Text style={s.travelCaption}>Konumundan Merkez Kampüs’e</Text>
+              </View>
+              <DashboardIcon name="arrow" color={theme.white} size={20} />
+            </Pressable>
             {appointmentMatches.length === 1 ? <Button label={`Randevuma git · ${appointmentMatches[0].name}`} primary onPress={() => choose(appointmentMatches[0])} /> : null}
             <Button label="Yerleşke krokisini aç" onPress={() => { Keyboard.dismiss(); setShowCampus(true); }} />
           </>
@@ -213,15 +165,16 @@ export default function CompactHospitalMap({ appointment }: { appointment?: Appo
         {offline ? <Text style={s.caption}>Kayıtlı bölüm listesi gösteriliyor.</Text> : null}
       </ScrollView>
 
-      <Modal visible={Boolean(destination) || showCampus} animationType="slide" onRequestClose={closePanel}>
+      <Modal visible={Boolean(destination) || showCampus || showTravel} animationType="slide" onRequestClose={closePanel}>
         <SafeAreaView style={s.modal}>
           <View style={s.header}>
-            <View style={s.flex}><Text style={s.title}>{showCampus ? 'Yerleşke krokisi' : destination?.name}</Text>
-              {!showCampus && info ? <Text style={s.caption}>{info.location}</Text> : null}</View>
-            <Button label={showDemo || (destination && showCampus) ? 'Geri' : 'Kapat'} onPress={closePanel} />
+            <View style={s.flex}><Text style={s.title}>{showCampus ? 'Yerleşke krokisi' : showTravel ? 'Hastaneye yol tarifi' : destination?.name}</Text>
+              {!showCampus && !showTravel && info ? <Text style={s.caption}>{info.location}</Text> : null}</View>
+            <Button label={showDemo || (showCampus && (destination || showTravel)) || (showTravel && destination) ? 'Geri' : 'Kapat'} onPress={closePanel} />
           </View>
-          <ScrollView key={showCampus ? 'campus' : showDemo ? 'demo' : 'details'} contentContainerStyle={s.content}>
-            {showCampus ? <CampusPlan /> : destination && info ? (
+          <ScrollView key={showTravel ? 'travel' : showCampus ? 'campus' : showDemo ? 'demo' : 'details'} contentContainerStyle={s.content}>
+            {showTravel ? <View style={showCampus ? s.hidden : undefined}><CampusTravel onShowEntrance={() => setShowCampus(true)} /></View> : null}
+            {showCampus ? <CampusPlan /> : !showTravel && destination && info ? (
               <>
                 {verified || demoMap ? <RouteGuide key={destinationKey(destination)} map={demoMap ?? verifiedIndoorMap} destination={destination} demo={Boolean(demoMap)} /> : (
                   <>
@@ -231,13 +184,14 @@ export default function CompactHospitalMap({ appointment }: { appointment?: Appo
                       <Text style={s.body}>{info.conflict ?? `Bina içinde tabelalarda ${info.location.replace(' · ', ', ')} bilgisini ara. ${destination.name} için girişte görevliye oda veya kayıt noktasını sorabilirsin.`}</Text>
                       <Text style={s.caption}>Koridor ve oda konumu için saha doğrulaması gerekiyor.</Text>
                     </View>
-                    <Button label="Krokide girişi göster" primary onPress={() => setShowCampus(true)} />
+                    <Button label="Rotayı göster" primary onPress={() => setShowDemo(true)} />
+                    <Button label="Hastaneye yol tarifi" onPress={() => setShowTravel(true)} />
                     <View style={s.row}>
                       {info.sources.map((url, index) => <Button key={url} label={info.sources.length === 1 ? 'Hastanenin sayfası' : index === 0 ? 'Ulaşım sayfası' : 'Klinik sayfası'}
                         onPress={() => { setLinkError(false); Linking.openURL(url).catch(() => setLinkError(true)); }} />)}
                     </View>
                     {linkError ? <Text style={s.caption}>Hastanenin sayfası açılamadı.</Text> : null}
-                    <Button label="Rotayı göster" onPress={() => setShowDemo(true)} />
+                    <Button label="Krokide girişi göster" onPress={() => setShowCampus(true)} />
                   </>
                 )}
               </>
@@ -249,25 +203,32 @@ export default function CompactHospitalMap({ appointment }: { appointment?: Appo
   );
 }
 
+export default memo(CompactHospitalMap);
+
 const s = StyleSheet.create({
   screen: { flex: 1, paddingHorizontal: 16, paddingTop: 10, gap: 12 },
-  modal: { flex: 1, backgroundColor: '#F4F7FC', paddingHorizontal: 16, paddingTop: 12 },
+  modal: { flex: 1, backgroundColor: theme.background, paddingHorizontal: 17, paddingTop: 12 },
+  travelCard: { flexDirection: 'row', alignItems: 'center', gap: 11, padding: 15, minHeight: 77, overflow: 'hidden', borderRadius: 20, backgroundColor: theme.navy, borderWidth: 1, borderColor: '#5A4883', boxShadow: raisedCardShadow },
+  travelIcon: { width: 42, height: 42, borderRadius: 14, backgroundColor: '#FFFFFF21', alignItems: 'center', justifyContent: 'center' },
+  travelTitle: { fontSize: 17, fontWeight: '800', color: theme.white },
+  travelCaption: { fontSize: 13, lineHeight: 19, color: '#E9DCFF' },
   flex: { flex: 1 },
+  hidden: { display: 'none' },
   header: { flexDirection: 'row', alignItems: 'center', gap: 11, marginBottom: 3 },
   icon: { backgroundColor: colors.pale, padding: 10, borderRadius: 14 },
   title: { fontSize: 22, fontWeight: '800', color: colors.ink },
   caption: { fontSize: 13, lineHeight: 19, color: colors.muted },
   label: { fontSize: 14, fontWeight: '700', color: colors.ink },
   body: { fontSize: 15, lineHeight: 22, color: colors.ink },
-  search: { flexDirection: 'row', alignItems: 'center', gap: 9, backgroundColor: '#FFF', borderWidth: 1, borderColor: colors.line, borderRadius: 14, paddingHorizontal: 12, paddingVertical: 3 },
+  search: { flexDirection: 'row', alignItems: 'center', gap: 9, backgroundColor: theme.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 17, paddingHorizontal: 12, paddingVertical: 3 },
   input: { flex: 1, minHeight: 44, fontSize: 15, color: colors.ink },
   content: { gap: 12, paddingTop: 6, paddingBottom: 20 },
-  list: { backgroundColor: '#FFF', borderRadius: 16, borderWidth: 1, borderColor: colors.line, overflow: 'hidden' },
+  list: { backgroundColor: theme.surface, borderRadius: 20, borderWidth: 1, borderColor: colors.line, overflow: 'hidden', boxShadow: cardShadow },
   result: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 13, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.line },
   empty: { padding: 15, color: colors.muted },
   chevron: { fontSize: 24, color: colors.accent },
   row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  button: { minHeight: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 6, backgroundColor: '#FFF', borderWidth: 1, borderColor: colors.line, borderRadius: 10 },
+  button: { minHeight: 44, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 12, paddingVertical: 6, backgroundColor: theme.surface, borderWidth: 1, borderColor: colors.line, borderRadius: 14 },
   primary: { backgroundColor: colors.accent, borderColor: colors.accent },
   selected: { backgroundColor: colors.pale, borderColor: colors.accent },
   buttonText: { color: colors.ink, fontSize: 13, fontWeight: '700' },

@@ -1,3 +1,4 @@
+import { theme } from '../lib/theme';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
@@ -10,14 +11,14 @@ function AppNavigator() {
   if (loading) {
     return (
       <View style={styles.loading}>
-        <ActivityIndicator size="large" color="#4566FF" />
+        <ActivityIndicator size="large" color={theme.accent} />
         <Text style={styles.loadingText} accessibilityLiveRegion="polite">Oturum kontrol ediliyor…</Text>
       </View>
     );
   }
 
   return (
-    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: '#CEE0F3' } }}>
+    <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: theme.background } }}>
       <Stack.Protected guard={!user}>
         <Stack.Screen name="index" />
         <Stack.Screen name="giris" />
@@ -48,8 +49,8 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#CEE0F3',
+    backgroundColor: theme.background,
     gap: 16,
   },
-  loadingText: { fontSize: 16, color: '#101057' },
+  loadingText: { fontSize: 16, color: theme.ink },
 });

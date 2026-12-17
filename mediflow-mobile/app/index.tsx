@@ -1,79 +1,43 @@
 import { router } from 'expo-router';
-import {
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  useWindowDimensions,
-} from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { ImageBackground, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import AuthButton from '../components/AuthButton';
 import MediFlowBrand from '../components/MediFlowBrand';
+import { theme } from '../lib/theme';
+
+const welcomeImage = require('../assets/welcome-hospital.png');
 
 export default function WelcomeScreen() {
-  const { height } = useWindowDimensions();
-
   return (
-    <SafeAreaView style={styles.container}>
-      <ScrollView
-        contentContainerStyle={styles.content}
-        showsVerticalScrollIndicator={false}
-        bounces={false}
-      >
-        <View style={[styles.introduction, { paddingTop: height * 0.1 }]}>
-          <MediFlowBrand />
-          <Text style={styles.subtitle} accessibilityRole="header">Akıllı Hastane Sistemi</Text>
-          <Text style={styles.description}>
-            Sıranı anlık olarak takip et, bekleme süreni öğren ve polikliniğine kolayca ulaş.
-          </Text>
-        </View>
-
-        <View style={[styles.actions, { marginTop: height * 0.16 }]}>
-          <AuthButton title="Giriş Yap" onPress={() => router.push('/giris')} />
-          <AuthButton
-            title="Kayıt Ol"
-            secondary
-            onPress={() => router.push('/kayit')}
-          />
-        </View>
-      </ScrollView>
-    </SafeAreaView>
+    <View style={styles.screen}>
+      <StatusBar style="light" />
+      <ImageBackground source={welcomeImage} style={styles.hero} resizeMode="cover">
+        <SafeAreaView style={styles.safeArea}>
+          <ScrollView contentContainerStyle={styles.content} showsVerticalScrollIndicator={false} bounces={false}>
+            <View style={styles.intro}>
+              <MediFlowBrand light />
+              <Text style={styles.title} accessibilityRole="header">Hastane ziyaretini planla</Text>
+              <Text style={styles.description}>Randevularına bak, sıranı takip et ve hastaneye yol tarifi al.</Text>
+            </View>
+            <View style={styles.actions}>
+              <AuthButton title="Giriş Yap" onPress={() => router.push('/giris')} />
+              <AuthButton title="Kayıt Ol" secondary light onPress={() => router.push('/kayit')} />
+            </View>
+          </ScrollView>
+        </SafeAreaView>
+      </ImageBackground>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#CEE0F3',
-  },
-  content: {
-    flexGrow: 1,
-    alignItems: 'center',
-    paddingHorizontal: 28,
-    paddingBottom: 48,
-  },
-  introduction: {
-    width: '100%',
-    maxWidth: 360,
-    alignItems: 'center',
-  },
-  subtitle: {
-    marginTop: 24,
-    fontSize: 20,
-    fontWeight: '600',
-    color: '#101057',
-    textAlign: 'center',
-  },
-  description: {
-    marginTop: 20,
-    fontSize: 14,
-    lineHeight: 20,
-    color: '#161616',
-    textAlign: 'center',
-  },
-  actions: {
-    width: '100%',
-    maxWidth: 312,
-    gap: 44,
-  },
+  screen: { flex: 1, backgroundColor: theme.navy, alignItems: 'center' },
+  hero: { flex: 1, width: '100%', maxWidth: 520 },
+  safeArea: { flex: 1, backgroundColor: '#17153D24' },
+  content: { flexGrow: 1, justifyContent: 'space-between', paddingHorizontal: 22, paddingTop: 42, paddingBottom: 18, gap: 200 },
+  intro: { alignItems: 'center', paddingHorizontal: 8, gap: 10 },
+  title: { color: theme.white, fontSize: 26, lineHeight: 32, fontWeight: '800', textAlign: 'center', letterSpacing: -0.7 },
+  description: { color: '#EEE8FC', fontSize: 15, lineHeight: 23, textAlign: 'center', maxWidth: 290 },
+  actions: { backgroundColor: '#181537D6', borderColor: '#FFFFFF30', borderWidth: 1, borderRadius: 25, padding: 13, gap: 9 },
 });

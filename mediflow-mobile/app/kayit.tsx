@@ -1,3 +1,5 @@
+import { cardShadow, theme } from '../lib/theme';
+import { StatusBar } from 'expo-status-bar';
 import { router } from 'expo-router';
 import { createUserWithEmailAndPassword, sendEmailVerification, signInWithEmailAndPassword, signOut, updateProfile } from 'firebase/auth';
 import { type ComponentRef, useRef, useState } from 'react';
@@ -112,6 +114,7 @@ export default function RegisterScreen() {
 
   return (
     <SafeAreaView style={styles.screen}>
+      <StatusBar style="dark" />
       <KeyboardAvoidingView
         style={styles.keyboardContainer}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -133,17 +136,17 @@ export default function RegisterScreen() {
               style={({ pressed }) => [styles.backButton, pressed && styles.pressed]}
             >
               <Svg width={22} height={22} viewBox="0 0 24 24" accessible={false}>
-                <Path d="M15 5L8 12L15 19" fill="none" stroke="#101057" strokeWidth={2}
+                <Path d="M15 5L8 12L15 19" fill="none" stroke={theme.ink} strokeWidth={2}
                   strokeLinecap="round" strokeLinejoin="round" />
               </Svg>
               <Text style={styles.backText}>Geri</Text>
             </Pressable>
 
-            <MediFlowBrand />
+            <MediFlowBrand compact />
 
             <View style={styles.introduction}>
               <Text style={styles.heading} accessibilityRole="header">Hesap Oluştur</Text>
-              <Text style={styles.description}>Siz de MediFlow’a katılın.</Text>
+              <Text style={styles.description}>Randevularını ve sıra durumunu tek yerden takip et.</Text>
             </View>
 
             <View style={styles.form}>
@@ -252,15 +255,15 @@ export default function RegisterScreen() {
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: '#CEE0F3' },
+  screen: { flex: 1, backgroundColor: theme.background },
   keyboardContainer: { flex: 1 },
   content: {
     flexGrow: 1,
     alignItems: 'center',
-    paddingHorizontal: 24,
+    paddingHorizontal: 18,
     paddingBottom: 24,
   },
-  body: { width: '100%', maxWidth: 360 },
+  body: { width: '100%', maxWidth: 410 },
   backButton: {
     minHeight: 44,
     alignSelf: 'flex-start',
@@ -269,12 +272,12 @@ const styles = StyleSheet.create({
     gap: 4,
     marginBottom: 8,
   },
-  backText: { fontSize: 15, color: '#101057' },
-  introduction: { marginTop: 24 },
-  heading: { fontSize: 22, fontWeight: '700', color: '#101057' },
-  description: { marginTop: 8, fontSize: 14, lineHeight: 20, color: '#161616' },
-  form: { marginTop: 28, gap: 20 },
-  error: { color: '#A52030', fontSize: 14, lineHeight: 20 },
+  backText: { fontSize: 15, color: theme.ink },
+  introduction: { marginTop: 34, paddingHorizontal: 2 },
+  heading: { fontSize: 32, fontWeight: '900', letterSpacing: -1, color: theme.ink },
+  description: { marginTop: 8, fontSize: 14, lineHeight: 20, color: theme.ink },
+  form: { marginTop: 20, padding: 16, backgroundColor: theme.surface, borderColor: theme.border, borderWidth: 1, borderRadius: 24, boxShadow: cardShadow, gap: 15 },
+  error: { color: theme.error, fontSize: 14, lineHeight: 20 },
   success: { color: '#18533B', fontSize: 15, lineHeight: 22 },
   footer: {
     flexDirection: 'row',
@@ -284,8 +287,8 @@ const styles = StyleSheet.create({
     marginTop: 12,
     gap: 4,
   },
-  footerText: { fontSize: 16, color: '#6F6F6F' },
+  footerText: { fontSize: 16, color: theme.muted },
   loginButton: { minHeight: 44, justifyContent: 'center', paddingHorizontal: 4 },
-  linkText: { fontSize: 16, fontWeight: '600', color: '#4947E8' },
+  linkText: { fontSize: 16, fontWeight: '600', color: theme.accent },
   pressed: { opacity: 0.7 },
 });

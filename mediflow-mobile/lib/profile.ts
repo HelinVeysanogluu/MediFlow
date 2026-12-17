@@ -32,23 +32,33 @@ export function displayBirthDate(value: string | null) {
   return value ? value.split('-').reverse().join('.') : '';
 }
 
+export class ProfileRequestError extends Error {}
+
 export async function requestProfile(user: User, method: 'GET' | 'PUT', signal: AbortSignal, birthDate?: string | null) {
-  const url = new URL('/functions/v1/mediflow-mobile-dashboard', process.env.EXPO_PUBLIC_SUPABASE_URL);
-  if (url.protocol !== 'https:') throw new Error('Profil bağlantısı geçersiz.');
+  const base = process.env.EXPO_PUBLIC_SUPABASE_URL?.trim();
+  const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY?.trim();
+  if (!base?.startsWith('https://') || !key) throw new ProfileRequestError('Profil bağlantısı ayarlanmamış.');
+  const apiKey = key;
+  const url = new URL('/functions/v1/mediflow-mobile-dashboard', base);
   url.searchParams.set('resource', 'profile');
-  const token = await user.getIdToken();
-  const response = await fetch(url.toString(), {
-    method,
-    headers: {
-      apikey: process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? '',
-      Authorization: `Bearer ${token}`,
-      'Content-Type': 'application/json',
-    },
-    ...(method === 'PUT' ? { body: JSON.stringify({ birthDate }) } : {}),
-    signal,
-    redirect: 'error',
-  });
-  if (!response.ok) throw new Error('Profil bilgileri alınamadı veya kaydedilemedi. Lütfen tekrar dene.');
+  async function send(forceRefresh: boolean) {
+    const token = await user.getIdToken(forceRefresh).catch(() => {
+      throw new ProfileRequestError('Oturum yenilenemedi. Çıkış yapıp tekrar giriş yap.');
+    });
+    return fetch(url.toString(), {
+      method, headers: { apikey: apiKey, Authorization: `Bearer ${token}`, ...(method === 'PUT' ? { 'Content-Type': 'application/json' } : {}) },
+      ...(method === 'PUT' ? { body: JSON.stringify({ birthDate }) } : {}), signal, redirect: 'error',
+    }).catch(() => { throw new ProfileRequestError('Profil bağlantısı kurulamadı. İnternet bağlantını kontrol edip tekrar dene.'); });
+  }
+  let response = await send(false);
+  if (response.status === 401 && !signal.aborted) response = await send(true);
+  if (response.status === 401 || response.status === 403) {
+    throw new ProfileRequestError('Profil için oturum doğrulanamadı. Çıkış yapıp tekrar giriş yap.');
+  }
+  if (response.status === 404 || response.status === 405 || response.status >= 500) {
+    throw new ProfileRequestError('Doğum tarihi servisi yanıt vermedi. Biraz sonra tekrar dene.');
+  }
+  if (!response.ok) throw new ProfileRequestError('Profil bilgileri işlenemedi. Lütfen tekrar dene.');
   const result: unknown = await response.json();
   if (!result || typeof result !== 'object' || !('birthDate' in result)) {
     throw new Error('Profil hizmetine ulaşılamadı. Lütfen tekrar dene.');

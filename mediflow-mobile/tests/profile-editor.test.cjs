@@ -10,6 +10,9 @@ function compile(filename, jsx) {
   }).outputText;
 }
 
+const theme = {};
+vm.runInNewContext(compile('../lib/theme.ts'), { exports: theme });
+
 function editor({ online, firebaseFails = false, savedDate = null }) {
   const fields = [];
   let cursor = 0;
@@ -46,7 +49,9 @@ function editor({ online, firebaseFails = false, savedDate = null }) {
       Platform: { OS: 'android' }, Keyboard: { dismiss() {} } },
     'firebase/auth': { updateProfile: async (_user, value) => { calls.push({ kind: 'firebase', value }); if (firebaseFails) throw new Error('offline'); } },
     '../lib/profile': profile,
+    '../lib/theme': theme,
     './AuthButton': { __esModule: true, default: 'AuthButton' },
+    './BrandGradient': { __esModule: true, default: 'BrandGradient' },
     './DashboardIcon': { __esModule: true, default: 'DashboardIcon' },
   };
   const exports = {};
@@ -68,8 +73,32 @@ function editor({ online, firebaseFails = false, savedDate = null }) {
   };
 }
 
+test('profile reads retry a rejected session with a fresh Firebase token', async () => {
+  const profile = {};
+  const requests = [];
+  const refreshes = [];
+  vm.runInNewContext(compile('../lib/profile.ts'), {
+    exports: profile, require: () => ({}), URL, Error,
+    process: { env: { EXPO_PUBLIC_SUPABASE_URL: 'https://example.test', EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: 'test-key' } },
+    fetch: async (url, options) => {
+      requests.push({ url, ...options });
+      return requests.length === 1 ? Response.json({}, { status: 401 }) : Response.json({ birthDate: '2000-02-29' });
+    },
+  });
+  const user = { getIdToken: async refresh => { refreshes.push(refresh); return refresh ? 'new' : 'cached'; } };
+  assert.equal(await profile.requestProfile(user, 'GET', new AbortController().signal), '2000-02-29');
+  assert.deepEqual(refreshes, [false, true]);
+  assert.equal(requests[1].headers.Authorization, 'Bearer new');
+  assert.equal(new URL(requests[1].url).searchParams.get('resource'), 'profile');
+  assert.equal(requests[1].body, undefined);
+});
+
 function button(screen, title) {
   return screen.render().find(node => node.type === 'AuthButton' && node.props.title === title).props;
+}
+
+function edit(screen) {
+  screen.render().find(node => node.type === 'Pressable' && node.props.accessibilityLabel === 'Kişisel bilgileri düzenle').props.onPress();
 }
 
 function input(screen, label) {
@@ -100,6 +129,7 @@ async function ready(screen) {
 test('name editing remains usable when the optional profile backend is unavailable', async () => {
   const screen = editor({ online: false });
   await ready(screen);
+  edit(screen);
   input(screen, 'Ad Soyad').onChangeText('  Yeni İsim  ');
   assert.equal(button(screen, 'Değişiklikleri Kaydet').disabled, false);
   await button(screen, 'Değişiklikleri Kaydet').onPress();
@@ -112,6 +142,7 @@ test('the date row can be tapped during load and keeps the chosen date after a f
   const screen = editor({ online: false });
   screen.render();
   screen.flush();
+  edit(screen);
   assert.equal(dateButton(screen).disabled, false);
   chooseDate(screen, '2', '3', '2000');
   assert.equal(button(screen, 'Değişiklikleri Kaydet').disabled, true);
@@ -129,6 +160,7 @@ test('the date row can be tapped during load and keeps the chosen date after a f
 test('a saved date is retained when the Firebase name write fails', async () => {
   const screen = editor({ online: true, firebaseFails: true });
   await ready(screen);
+  edit(screen);
   input(screen, 'Ad Soyad').onChangeText('Yeni İsim');
   chooseDate(screen, '29', '02', '2000');
   await button(screen, 'Değişiklikleri Kaydet').onPress();
@@ -145,11 +177,32 @@ test('invalid dates stay in the picker and a saved date can be cleared without w
   const screen = editor({ online: true, savedDate: '2000-02-29' });
   await ready(screen);
   assert.ok(hasMessage(screen, 'E-posta doğrulandı'));
+  edit(screen);
   chooseDate(screen, '29', '02', '2001');
   assert.ok(hasMessage(screen, 'Geçerli bir doğum tarihi gir.'));
   button(screen, 'Tarihi Kaldır').onPress();
   await button(screen, 'Değişiklikleri Kaydet').onPress();
   assert.equal(screen.calls.find(call => call.kind === 'PUT').birthDate, null);
   assert.equal(screen.calls.filter(call => call.kind === 'firebase').length, 0);
+  screen.cleanup();
+});
+
+test('profile opens in summary mode, discards cancelled edits, and returns to the summary after saving', async () => {
+  const screen = editor({ online: true, savedDate: '2000-02-29' });
+  await ready(screen);
+  assert.ok(hasMessage(screen, 'Eski İsim'));
+  assert.ok(hasMessage(screen, '29.02.2000'));
+  assert.ok(!screen.render().some(node => node.type === 'TextInput'));
+  edit(screen);
+  input(screen, 'Ad Soyad').onChangeText('Taslak İsim');
+  chooseDate(screen, '14', '01', '1999');
+  button(screen, 'Düzenlemeden Vazgeç').onPress();
+  assert.ok(hasMessage(screen, '29.02.2000'));
+  edit(screen);
+  assert.equal(input(screen, 'Ad Soyad').value, 'Eski İsim');
+  chooseDate(screen, '14', '01', '1999');
+  await button(screen, 'Değişiklikleri Kaydet').onPress();
+  assert.ok(hasMessage(screen, '14.01.1999'));
+  assert.ok(!screen.render().some(node => node.type === 'TextInput'));
   screen.cleanup();
 });

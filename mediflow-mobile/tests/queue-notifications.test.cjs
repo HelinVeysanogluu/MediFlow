@@ -112,7 +112,7 @@ test('opening notifications keeps unread status until explicitly changed and per
   assert.equal(first.openFromPhone(), 1);
   const inbox = await settle(first);
   assert.equal(inbox.unread, 1);
-  inbox.setNoticeRead(inbox.notices[0], true);
+  inbox.markNoticeRead(inbox.notices[0]);
   assert.equal((await settle(first)).unread, 0);
   first.cleanup();
   const second = mount('account-two', storage, null);
@@ -121,8 +121,8 @@ test('opening notifications keeps unread status until explicitly changed and per
   const restored = mount('account-one', storage, queue);
   const restoredInbox = await settle(restored);
   assert.equal(restoredInbox.unread, 0);
-  restoredInbox.setNoticeRead(restoredInbox.notices[0], false);
-  assert.equal((await settle(restored)).unread, 1);
+  restoredInbox.markNoticeRead(restoredInbox.notices[0]);
+  assert.equal((await settle(restored)).unread, 0);
   restored.cleanup();
 });
 
@@ -144,13 +144,13 @@ test('deleting a saved reminder never recreates it after an update or restart', 
   restarted.cleanup();
 });
 
-test('marking all read and hiding a dashboard notice survive refresh and restart independently of queue reminders', async () => {
+test('marking and hiding a dashboard notice survive refresh and restart independently of queue reminders', async () => {
   const storage = new Map();
   const dashboardNotice = { id: `queue-${queue.id}`, title: 'Duyuru', message: 'Bilgilendirme' };
   const screen = mount('account-one', storage, queue, [dashboardNotice]);
   const inbox = await settle(screen);
   assert.equal(inbox.unread, 2);
-  inbox.markAllRead();
+  for (const notice of inbox.notices) inbox.markNoticeRead(notice);
   const readInbox = await settle(screen);
   assert.equal(readInbox.unread, 0);
   readInbox.removeNotice(readInbox.notices.find(notice => notice.source === 'dashboard'));

@@ -57,23 +57,17 @@ export default function useQueueNotifications(userId: string, queue: Queue | nul
       .map(notice => ({ ...notice, source: 'dashboard' as const, read: history.readDashboardIds.includes(notice.id) })),
   ] : [];
 
-  function setNoticeRead(notice: InboxNotice, read: boolean) {
+  function markNoticeRead(notice: InboxNotice) {
     if (!ready) return;
     const stored = current.current;
     if (notice.source === 'queue') {
-      saveHistory({ ...stored, reminders: stored.reminders.map(row => row.id === notice.id ? { ...row, read } : row) });
-    } else {
-      const otherIds = stored.readDashboardIds.filter(id => id !== notice.id);
-      saveHistory({ ...stored, readDashboardIds: read ? [...otherIds, notice.id] : otherIds });
+      const row = stored.reminders.find(item => item.id === notice.id);
+      if (row && !row.read) {
+        saveHistory({ ...stored, reminders: stored.reminders.map(item => item === row ? { ...item, read: true } : item) });
+      }
+    } else if (!stored.hiddenDashboardIds.includes(notice.id) && !stored.readDashboardIds.includes(notice.id)) {
+      saveHistory({ ...stored, readDashboardIds: [...stored.readDashboardIds, notice.id] });
     }
-  }
-
-  function markAllRead() {
-    if (!ready) return;
-    const stored = current.current;
-    const visibleIds = remoteRows.filter(row => !stored.hiddenDashboardIds.includes(row.id)).map(row => row.id);
-    saveHistory({ ...stored, reminders: stored.reminders.map(row => ({ ...row, read: true })),
-      readDashboardIds: [...new Set([...stored.readDashboardIds, ...visibleIds])] });
   }
 
   function removeNotice(notice: InboxNotice) {
@@ -104,5 +98,5 @@ export default function useQueueNotifications(userId: string, queue: Queue | nul
   }
 
   return { notices, unread: notices.filter(row => !row.read).length, ready, phoneEnabled, requesting, message, enablePhone,
-    setNoticeRead, markAllRead, removeNotice };
+    markNoticeRead, removeNotice };
 }
